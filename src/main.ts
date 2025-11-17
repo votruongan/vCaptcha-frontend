@@ -1,20 +1,26 @@
 //@ts-nocheck
 import App from './App.svelte';
+import {symbolHolder} from './store';
 
 const defaultId = "vcaptcha-body"
 
 //  SETTING UP VCAPTCHA OBJECT IN WINDOW
 window.vCaptcha = {
     sessionId: "",
+    [symbolHolder.isVerified]: false,
     isRendered: false,
     targetId: defaultId,
-    render: function (id?: string) {
+    get isVerified () { 
+        return window.vCaptcha[verifySucceedSymbol] 
+    },
+    render: function (id?: string, succeedCallback?: Function) {
         this.renderred = true;
         if (id) this.targetId = id;
         this.app = new App({
             target: document.getElementById(this.targetId),
             props: {}
         });
+        this[symbolHolder.succeedCallback] = succeedCallback;
     }
 }
 
@@ -38,6 +44,7 @@ const styles = `
 .vcaptcha-icon-button svg:hover {fill: #abc;}
 .vcaptcha-icon-button svg:active {fill: pink;}
 .vcaptcha-button {font-size: 1.1rem;transition: background-color 0.3s, fill 0.3s;}`
+.split("\n").splice(1).join("");
 
 var styleSheet = document.createElement("style")
 styleSheet.innerText = styles

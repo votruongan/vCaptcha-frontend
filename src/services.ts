@@ -1,54 +1,15 @@
-import { imageData, imagesSelectStatus, imageCount, sessionId, status, warningMessage, infoMessage } from './store';
+import { imageData, imagesSelectStatus, imageCount, sessionId, status, warningMessage, symbolHolder } from './store';
 import ChallengeStatus from "./commons/enums/challengeStatus"
+import {postJSON, fetchImageData, resetResultArray} from "./commons/helpers/serviceHelpers"
 
 let localSelectStatus = {image1: [], image2: [],},
   localImageCount = 0,
   localSessionId = "";
 
-const SERVER_PREFIX = `https://aiclub.uit.edu.vn`;
-
-function postJSON(path: string, jsonData: any) {
-    const fullPath = SERVER_PREFIX + path;
-    return fetch(fullPath, {
-        method: "POST",
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(jsonData)
-    }).then((resp) => resp.json())
-}
-
-function fetchImageData(path, session_id: string, image: number, method: string = "GET",){
-    let f;
-    const fullPath = SERVER_PREFIX + path;
-    if (method !== "GET") {
-        f = fetch(fullPath, {
-            method: "POST",
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                session_id, image
-            })})
-    } else {
-        f = fetch(`${fullPath}?session_id=${session_id}&image=${image}`);
-    }
-    return f.then((resp) => resp.arrayBuffer())
-    .then((data) => {
-      var binary = "";
-      var bytes = new Uint8Array(data);
-      var len = bytes.byteLength;
-      for (var i = 0; i < len; i++) {
-        binary += String.fromCharCode(bytes[i]);
-      }
-      return "data:image/png;base64," + window.btoa(binary);
-    })
-}
-
 function resetImageSelectStatus(){
     imagesSelectStatus.set({
-        image1: [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
-        image2: [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
+        image1: resetResultArray(),
+        image2: resetResultArray(),
     })
 }
 
@@ -66,6 +27,7 @@ sessionId.subscribe((value) => {
     if(window.vCaptcha && value)
     //@ts-ignore
         window.vCaptcha.sessionId = value;
+    document.cookie = `vcaptcha_session_id=${value}`;
     localSessionId = value;
 });
 
@@ -89,6 +51,7 @@ class Services {
     
     getRenewedImageData = async () => {
         status.set(ChallengeStatus.Loading);
+        imageData.set("");
         const data = await fetchImageData(`/captcha/demo/renew_captcha`, localSessionId, localImageCount, "POST");
         imageData.set(data);
         window.setTimeout(() => {
@@ -109,8 +72,6 @@ class Services {
         window.setTimeout(() => {
             status.set(ChallengeStatus.Loaded)
             if (localImageCount == 2){
-                warningMessage.set("");
-                infoMessage.set("");
                 status.set(ChallengeStatus.LastChallenge);
             }
         }, 300);
@@ -126,17 +87,20 @@ class Services {
                 client_response: localSelectStatus,
               });
         } catch (e) {
-            warningMessage.set("Không thể xác thực vì đã có lỗi.");
+            warningMessage.set("Không thể xác thực, hãy thử lại");
             return false;
         }
         if (resp.success) {
-            document.cookie = `vcaptcha_session_id=${localSessionId}`;
             status.set(ChallengeStatus.Succeed);
             warningMessage.set("");
-            infoMessage.set("Cảm ơn bạn. Câu trả lời đã được ghi nhận");
+            //@ts-ignore
+            window.vCaptcha[symbolHolder.isVerified] = true;
+            //@ts-ignore
+            if (window.vCaptcha[symbolHolder.succeedCallback]) window.vCaptcha[symbolHolder.succeedCallback]();
             return true;
         }
         status.set(ChallengeStatus.Failed);
+        warningMessage.set("Vui lòng thử lại");
         return false;
     }
 }

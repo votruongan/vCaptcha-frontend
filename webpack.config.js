@@ -71,7 +71,7 @@ module.exports = function() {
             hot: true,
             proxy: {
                 "/captcha": {
-                    target: "https://aiclub.uit.edu.vn",
+                    target: "https://vcaptcha.votrngan.workers.dev",
                     secure: false,
                     changeOrigin: true,
                 },

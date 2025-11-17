@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { prevent_default } from 'svelte/internal';
     import { imageData, imageCount, imagesSelectStatus, isOnDragSelection, isTouchDevice } from '../../store';
 
     export let rowIndex = 0;
